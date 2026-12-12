@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+/* 配色：自訂，不沿用任何產品的品牌色（企劃書 §09） */
+:root {
+  --bg: #f7f6f3;
+  --panel: #ffffff;
+  --sidebar: #efede8;
+  --fg: #1f1e1c;
+  --muted: #6d6a63;
+  --line: #e2dfd8;
+  --accent: #2f6f4f;
+  --accent-fg: #ffffff;
+  --soft: #e6f0ea;
+  --danger: #b4412f;
+  --code: #f0eee9;
+  /* 用量圖的類別色（dataviz 參考色盤前 4 格，light／dark 都跑過驗證） */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --ok: #2f7a3d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1a1a19;
+    --panel: #232321;
+    --sidebar: #151514;
+    --fg: #ecebe6;
+    --muted: #a19f97;
+    --line: #36352f;
+    --accent: #7cc39a;
+    --accent-fg: #10231a;
+    --soft: #253329;
+    --danger: #e0806f;
+    --code: #2b2b28;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --series-4: #d28e05;
+    --ok: #6fc27f;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-sidebar: var(--sidebar);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-soft: var(--soft);
+  --color-danger: var(--danger);
+  --color-code: var(--code);
+  --color-ok: var(--ok);
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+}
+
+.prose-chat > * + * { margin-top: 0.6em; }
+.prose-chat h1, .prose-chat h2, .prose-chat h3 { font-weight: 600; margin-top: 1em; }
+.prose-chat h1 { font-size: 1.25em; }
+.prose-chat h2 { font-size: 1.12em; }
+.prose-chat ul { list-style: disc; padding-left: 1.4em; }
+.prose-chat ol { list-style: decimal; padding-left: 1.6em; }
+.prose-chat li + li { margin-top: 0.2em; }
+.prose-chat a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.prose-chat code { font-family: var(--font-mono); font-size: 0.88em; background: var(--code); padding: 0.1em 0.35em; border-radius: 4px; }
+.prose-chat pre { background: var(--code); padding: 0.8em 1em; border-radius: 8px; overflow-x: auto; }
+.prose-chat pre code { background: none; padding: 0; }
+.prose-chat table { border-collapse: collapse; display: block; overflow-x: auto; }
+.prose-chat th, .prose-chat td { border: 1px solid var(--line); padding: 0.3em 0.6em; text-align: left; }
+.prose-chat blockquote { border-left: 3px solid var(--line); padding-left: 0.8em; color: var(--muted); }
+.prose-chat strong { font-weight: 600; }
