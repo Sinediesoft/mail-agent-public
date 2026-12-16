@@ -3,9 +3,11 @@
 > 收到新信，AI 先辨識敏感內容，將需要人工處理的信留給你。  
 > 回信時，先看收件人、主旨和完整草稿，再決定是否寄出。
 
-[![觀看操作示範：敏感信暫停、人工處理、核准回信](docs/visuals/demo.gif)](docs/visuals/demo.mp4)
+[![觀看操作示範：收信觸發、整理信件、LINE 送審、核准寄出](docs/visuals/demo.gif)](docs/visuals/demo.mp4)
 
-**[觀看完整演示影片（MP4，18 秒）](docs/visuals/demo.mp4)** · 實際前端搭配模擬 API，使用虛構郵件，沒有連線到 Gmail 或寄信。
+**[觀看完整演示影片（MP4，31 秒）](docs/visuals/demo.mp4)** · 模擬 LINE 畫面，使用虛構郵件與帳號，沒有連線到 Gmail、LINE，也沒有寄信。
+
+流程：新信觸發判讀 → 整理結果推到 LINE、敏感信暫停 → 在 LINE 請助理回信，收到送審卡片 → 按「核准寄出」才寄出。送審卡片與回覆文字照 [送審卡片](apps/agent/agent/approvals/flex.py) 與 [LINE 對話](apps/agent/agent/core/line.py) 的實際格式。影片來源：[docs/visuals/src](docs/visuals/src)。
 
 ## 它能做什麼
 

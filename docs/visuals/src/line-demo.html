@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>Mail Agent — LINE 流程演示</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1536px; height: 864px; overflow: hidden; }
+  body {
+    background: #f7f6f4; color: #1f2a24;
+    font-family: "Noto Sans CJK TC", "Noto Sans TC", "PingFang TC", sans-serif, "Noto Color Emoji";
+    -webkit-font-smoothing: antialiased;
+  }
+  .stage { position: relative; width: 1536px; height: 864px; }
+
+  /* ---------- 左側說明 ---------- */
+  .left { position: absolute; left: 96px; top: 64px; width: 760px; }
+  .brand { font-size: 15px; letter-spacing: .18em; font-weight: 700; color: #b0603a; }
+  .title { font-size: 34px; font-weight: 700; margin-top: 14px; letter-spacing: .01em; }
+  .sub { font-size: 16px; color: #6b716d; margin-top: 8px; }
+
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 30px; }
+  .step { border-radius: 12px; padding: 12px 14px 13px; background: #fff; border: 1px solid #e6e3dd;
+          color: #8a8f8b; }
+  .step .n { font-size: 13px; font-weight: 700; letter-spacing: .08em; }
+  .step .t { font-size: 18px; font-weight: 700; margin-top: 3px; color: #8a8f8b; }
+  .step.on { background: #23352c; border-color: #23352c; color: #a9c4b4; }
+  .step.on .t { color: #fff; }
+  .step.done .t { color: #1f2a24; }
+  .step.done .n::after { content: "  ✓"; color: #2f7d4f; }
+
+  .caption { margin-top: 22px; height: 64px; position: relative; }
+  .caption div { position: absolute; left: 0; top: 0; font-size: 22px; font-weight: 500; line-height: 1.45; }
+  .caption small { display: block; font-size: 15px; color: #6b716d; font-weight: 400; margin-top: 2px; }
+
+  .inbox { margin-top: 18px; background: #fff; border: 1px solid #e6e3dd; border-radius: 14px; overflow: hidden; }
+  .inbox-h { display: flex; justify-content: space-between; align-items: center; padding: 12px 18px;
+             border-bottom: 1px solid #eeebe6; font-size: 14px; color: #6b716d; }
+  .inbox-h b { color: #1f2a24; font-size: 15px; }
+  .pipe { display: flex; gap: 6px; align-items: center; font-size: 13px; }
+  .pipe span.c { padding: 3px 9px; border-radius: 99px; background: #f1efeb; color: #9a9e9b; }
+  .pipe span.c.lit { background: #e3efe7; color: #23603e; }
+  .pipe span.a { color: #c9c6c0; }
+  .row { display: flex; align-items: center; padding: 0 18px; height: 74px; border-bottom: 1px solid #f1eee9;
+         overflow: hidden; }
+  .row:last-child { border-bottom: 0; }
+  .row .dot { width: 38px; height: 38px; border-radius: 50%; flex: none; display: grid; place-items: center;
+              font-size: 14px; font-weight: 700; color: #fff; }
+  .row .m { margin-left: 14px; flex: 1; min-width: 0; }
+  .row .from { font-size: 16px; font-weight: 700; }
+  .row .subj { font-size: 15px; color: #6b716d; margin-top: 1px; white-space: nowrap; }
+  .row .tags { display: flex; gap: 6px; }
+  .tag { font-size: 13.5px; padding: 4px 11px; border-radius: 99px; font-weight: 500; white-space: nowrap; }
+  .tag.reply { background: #e6effa; color: #2b5d9b; }
+  .tag.pause { background: #fbe9e2; color: #a4471f; }
+  .tag.news  { background: #f0eee9; color: #6b716d; }
+  .tag.wait  { background: #fff3d6; color: #8a5a00; }
+  .tag.ok    { background: #e3efe7; color: #23603e; }
+  .tag.sent  { background: #23352c; color: #fff; }
+
+  .foot { position: absolute; left: 96px; bottom: 40px; font-size: 13px; color: #9a9e9b; letter-spacing: .02em; }
+  .closing { position: absolute; left: 96px; bottom: 78px; background: #23352c; color: #fff; border-radius: 99px;
+             padding: 11px 22px; font-size: 17px; }
+
+  /* ---------- 手機 ---------- */
+  .phone { position: absolute; left: 1004px; top: 28px; width: 392px; height: 808px; border-radius: 52px;
+           background: #111; padding: 12px; box-shadow: 0 30px 60px rgba(31,42,36,.18), 0 6px 14px rgba(31,42,36,.10); }
+  .screen { position: relative; width: 100%; height: 100%; border-radius: 41px; overflow: hidden; background: #8cabd9; }
+  .status { position: absolute; top: 0; left: 0; right: 0; height: 46px; display: flex; justify-content: space-between;
+            align-items: center; padding: 6px 30px 0 34px; font-size: 15px; font-weight: 700; color: #fff; z-index: 5; }
+  .island { position: absolute; top: 10px; left: 50%; width: 112px; height: 31px; margin-left: -56px; border-radius: 20px;
+            background: #000; z-index: 6; }
+  .bars { display: flex; gap: 5px; align-items: center; }
+  .bars i { display: block; width: 17px; height: 10px; border-radius: 2px; border: 1.5px solid #fff; position: relative; }
+  .bars i::after { content: ""; position: absolute; inset: 1px; right: 4px; background: #fff; border-radius: 1px; }
+  .bars b { display: block; width: 16px; height: 10px; background: linear-gradient(90deg,#fff 0 22%,transparent 22% 26%,#fff 26% 48%,transparent 48% 52%,#fff 52% 74%,transparent 74% 78%,#fff 78%);
+            clip-path: polygon(0 100%,100% 0,100% 100%); }
+  .head { position: absolute; top: 46px; left: 0; right: 0; height: 50px; display: flex; align-items: center;
+          padding: 0 14px; color: #fff; z-index: 4; background: #8cabd9; }
+  .head .back { font-size: 26px; font-weight: 300; width: 22px; line-height: 1; margin-top: -3px; }
+  .head .name { font-size: 17px; font-weight: 700; margin-left: 6px; }
+  .head .ic { margin-left: auto; display: flex; gap: 16px; font-size: 17px; opacity: .95; }
+
+  .chat { position: absolute; top: 96px; bottom: 58px; left: 0; right: 0; overflow: hidden;
+          display: flex; flex-direction: column; justify-content: flex-end; padding: 0 10px 8px; }
+  .msg { overflow: hidden; flex: none; }
+  .msg .in { padding-top: 10px; display: flex; align-items: flex-end; }
+  .msg.bot .in { align-items: flex-start; }
+  .av { width: 34px; height: 34px; border-radius: 50%; flex: none; background: #23352c; color: #fff; display: grid;
+        place-items: center; font-size: 13px; font-weight: 700; letter-spacing: -.02em; }
+  .bcol { margin-left: 7px; max-width: 262px; }
+  .who { font-size: 12px; color: #fff; margin-bottom: 3px; opacity: .95; }
+  .bub { background: #fff; border-radius: 17px; padding: 9px 12px; font-size: 14.5px; line-height: 1.5;
+         white-space: pre-wrap; word-break: break-word; color: #111; }
+  .meta { font-size: 10.5px; color: #eef3fb; margin: 0 5px 2px; white-space: nowrap; line-height: 1.35; text-align: right; }
+  .msg.me .in { justify-content: flex-end; }
+  .msg.me .bub { background: #8de055; max-width: 250px; }
+  .msg.bot .row2 { display: flex; align-items: flex-end; }
+  .msg.bot .meta { text-align: left; }
+
+  .typing { display: inline-flex; gap: 5px; padding: 13px 14px; }
+  .typing i { width: 7px; height: 7px; border-radius: 50%; background: #b5b9bf; display: block; }
+
+  /* Flex bubble */
+  .flex { background: #fff; border-radius: 17px; overflow: hidden; width: 262px; color: #111; }
+  .flex .fh { padding: 13px 16px 4px; font-size: 13.5px; font-weight: 700; color: #1db446; }
+  .flex .fb { padding: 6px 16px 4px; font-size: 13.5px; line-height: 1.5; }
+  .flex .fb .l { margin-top: 3px; }
+  .flex .fb .l b { font-weight: 700; }
+  .flex .sep { height: 1px; background: #e8e8e8; margin: 10px 0 8px; }
+  .flex .body { white-space: pre-wrap; }
+  .flex .small { font-size: 11px; color: #888; margin-top: 9px; }
+  .flex .ff { display: flex; gap: 8px; padding: 10px 12px 13px; }
+  .btn { flex: 1; height: 38px; border-radius: 7px; display: grid; place-items: center; font-size: 13.5px; font-weight: 700; }
+  .btn.p { background: #1db446; color: #fff; }
+  .btn.s { background: #eef0f2; color: #111; }
+  .sum .it { display: flex; gap: 8px; align-items: flex-start; margin-top: 9px; }
+  .sum .it .tag { font-size: 11.5px; padding: 2px 8px; flex: none; margin-top: 1px; }
+  .sum .it div { font-size: 13px; line-height: 1.45; }
+
+  .inputbar { position: absolute; left: 0; right: 0; bottom: 0; height: 58px; background: #fff; display: flex;
+              align-items: center; padding: 0 12px 4px; gap: 10px; z-index: 4; }
+  .inputbar .plus { font-size: 24px; color: #555; font-weight: 300; width: 18px; }
+  .field { flex: 1; height: 36px; border-radius: 18px; background: #f2f3f5; padding: 0 14px; font-size: 14px;
+           display: flex; align-items: center; color: #111; white-space: nowrap; overflow: hidden; }
+  .field.ph { color: #a0a4a8; }
+  .caret { display: inline-block; width: 1.5px; height: 17px; background: #1db446; margin-left: 1px; }
+  .send { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; color: #fff;
+          background: #c6c9cc; }
+  .send.on { background: #1db446; }
+
+  .banner { position: absolute; left: 10px; right: 10px; top: 52px; z-index: 8; background: rgba(250,250,250,.96);
+            border-radius: 20px; padding: 12px 14px; display: flex; gap: 11px; align-items: center;
+            box-shadow: 0 10px 26px rgba(0,0,0,.18); }
+  .banner .ap { width: 38px; height: 38px; border-radius: 10px; background: #23352c; color: #fff; display: grid;
+                place-items: center; font-size: 13px; font-weight: 700; flex: none; }
+  .banner .bt { font-size: 14px; font-weight: 700; display: flex; justify-content: space-between; }
+  .banner .bt span { font-weight: 400; color: #888; font-size: 12px; }
+  .banner .bm { font-size: 13.5px; color: #333; margin-top: 2px; }
+
+  .tap { position: absolute; width: 58px; height: 58px; border-radius: 50%; background: rgba(255,255,255,.38);
+         border: 3px solid #fff; box-shadow: 0 4px 14px rgba(0,0,0,.3); z-index: 9; pointer-events: none; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="left">
+    <div class="brand">MAIL AGENT / 模擬 LINE 畫面</div>
+    <div class="title">收信、整理、送審，寄出前由你按核准</div>
+    <div class="sub">AI 負責分類與擬稿；對外寄信只能送審，你在 LINE 按一下才寄出。</div>
+
+    <div class="steps">
+      <div class="step" id="st1"><div class="n">01</div><div class="t">收信觸發</div></div>
+      <div class="step" id="st2"><div class="n">02</div><div class="t">整理信件</div></div>
+      <div class="step" id="st3"><div class="n">03</div><div class="t">回覆簽核</div></div>
+      <div class="step" id="st4"><div class="n">04</div><div class="t">核准寄出</div></div>
+    </div>
+
+    <div class="caption">
+      <div id="cap1">新信一到，Gmail 推播立刻觸發判讀<small>先跑敏感規則，再交給模型分類，不必等排程</small></div>
+      <div id="cap2">整理結果推到 LINE，敏感信自動暫停<small>命中敏感規則的信只顯示識別碼，內容不交給模型</small></div>
+      <div id="cap3">在 LINE 說要怎麼回，AI 擬稿後送審<small>卡片列出收件人、主旨與全文；AI 沒有直接寄信的權限</small></div>
+      <div id="cap4">核對無誤，按「核准寄出」才真的寄出<small>結果回到 LINE，網頁的待核准頁也同步顯示已寄出</small></div>
+    </div>
+
+    <div class="inbox">
+      <div class="inbox-h">
+        <b>收件匣</b>
+        <div class="pipe">
+          <span class="c" id="p1">Gmail 推播</span><span class="a">→</span>
+          <span class="c" id="p2">敏感規則</span><span class="a">→</span>
+          <span class="c" id="p3">模型分類</span><span class="a">→</span>
+          <span class="c" id="p4">貼標籤</span>
+        </div>
+      </div>
+      <div class="row" id="r1">
+        <div class="dot" style="background:#3f6e9e">策</div>
+        <div class="m"><div class="from">策展小組</div><div class="subj">夏季展覽｜確認進場時間</div></div>
+        <div class="tags" id="t1"></div>
+      </div>
+      <div class="row" id="r2">
+        <div class="dot" style="background:#a4471f">銀</div>
+        <div class="m"><div class="from">範例銀行</div><div class="subj">••••••••••</div></div>
+        <div class="tags" id="t2"></div>
+      </div>
+      <div class="row" id="r3">
+        <div class="dot" style="background:#8a8f8b">報</div>
+        <div class="m"><div class="from">設計週報</div><div class="subj">第 42 期：展場燈光的五個細節</div></div>
+        <div class="tags" id="t3"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="closing" id="closing">全程 2 個人工決策點：敏感信交給你處理、對外寄信由你核准</div>
+  <div class="foot">模擬畫面：虛構郵件與帳號，沒有連線到 Gmail、LINE，也沒有寄出任何信</div>
+
+  <div class="phone">
+    <div class="screen">
+      <div class="island"></div>
+      <div class="status"><span>09:41</span><span class="bars"><b></b><i></i></span></div>
+      <div class="head"><span class="back">‹</span><span class="name">Mail Agent</span><span class="ic"><span>⌕</span><span>☰</span></span></div>
+
+      <div class="chat" id="chat">
+        <!-- 早先的對話，讓畫面不空 -->
+        <div class="msg bot" data-at="-1">
+          <div class="in"><div class="av">MA</div><div class="bcol"><div class="who">Mail Agent</div>
+            <div class="row2"><div class="bub">早安！今天的新信我會先分類好，有要你決定的再通知你。</div><div class="meta">08:02</div></div></div></div>
+        </div>
+
+        <div class="msg bot" id="m_sum">
+          <div class="in"><div class="av">MA</div><div class="bcol"><div class="who">Mail Agent</div>
+            <div class="row2"><div class="flex sum">
+              <div class="fh">📬 新信整理｜3 封</div>
+              <div class="fb">
+                <div class="it"><span class="tag reply">需回覆</span><div><b>策展小組</b>：詢問週五能否進場布展，需要回覆時間</div></div>
+                <div class="it"><span class="tag news">電子報</span><div><b>設計週報</b> 第 42 期，已貼上標籤</div></div>
+                <div class="it"><span class="tag pause">已暫停</span><div>DEMO-••••-02 含敏感內容，請到 Gmail 手動處理</div></div>
+                <div class="small">已在 Gmail 貼上「AI/已處理」標籤</div>
+              </div>
+              <div style="height:12px"></div>
+            </div><div class="meta">09:41</div></div></div></div>
+        </div>
+
+        <div class="msg me" id="m_ask">
+          <div class="in"><div class="meta" id="read1">已讀<br>09:42</div><div class="bub">幫我回策展小組：週五下午兩點可以進場，會帶展品清單</div></div>
+        </div>
+
+        <div class="msg bot" id="m_typing1">
+          <div class="in"><div class="av">MA</div><div class="bcol"><div class="who">Mail Agent</div>
+            <div class="bub typing"><i></i><i></i><i></i></div></div></div>
+        </div>
+
+        <div class="msg bot" id="m_ack">
+          <div class="in"><div class="av">MA</div><div class="bcol"><div class="who">Mail Agent</div>
+            <div class="row2"><div class="bub">已擬好回信並送審 #1。請看過收件人、主旨和內容，再按「核准寄出」。</div><div class="meta">09:42</div></div></div></div>
+        </div>
+
+        <div class="msg bot" id="m_card">
+          <div class="in"><div class="av" style="visibility:hidden">MA</div><div class="bcol">
+            <div class="row2"><div class="flex">
+              <div class="fh">📩 需要你核准的回信 #1</div>
+              <div class="fb">
+                <div class="l"><b>收件人：策展小組 &lt;····@example.org&gt;</b></div>
+                <div class="l">主旨：Re: 夏季展覽｜確認進場時間</div>
+                <div class="sep"></div>
+                <div class="body">策展小組您好，
+
+週五下午兩點可以進場。我會帶上展品清單，抵達後先到一樓服務台報到。
+若卸貨入口有異動，再請提前通知我，謝謝！</div>
+                <div class="small">24 小時內沒按就過期，不會寄出。</div>
+              </div>
+              <div class="ff"><div class="btn p" id="approveBtn">✅ 核准寄出</div><div class="btn s">🙅 不寄</div></div>
+            </div><div class="meta">09:42</div></div></div></div>
+        </div>
+
+        <div class="msg me" id="m_tap">
+          <div class="in"><div class="meta" id="read2">已讀<br>09:43</div><div class="bub">✅ 核准寄出 #1</div></div>
+        </div>
+
+        <div class="msg bot" id="m_sent">
+          <div class="in"><div class="av">MA</div><div class="bcol"><div class="who">Mail Agent</div>
+            <div class="row2"><div class="bub">#1 已寄出：回信給 策展小組 &lt;····@example.org&gt;，主旨「Re: 夏季展覽｜確認進場時間」</div><div class="meta">09:43</div></div></div></div>
+        </div>
+      </div>
+
+      <div class="inputbar">
+        <span class="plus">＋</span>
+        <div class="field ph" id="field">Aa</div>
+        <div class="send" id="send">↑</div>
+      </div>
+
+      <div class="banner" id="banner">
+        <div class="ap">MA</div>
+        <div style="flex:1;min-width:0">
+          <div class="bt">Mail Agent<span>現在</span></div>
+          <div class="bm">收到 3 封新信，已整理好分類</div>
+        </div>
+      </div>
+      <div class="tap" id="tap"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---- 時間軸（秒）。render(t) 只依 t 決定畫面，逐格擷取時結果固定。----
+const T = {
+  mail: [1.0, 1.5, 2.0],          // 三封信進收件匣
+  pipe: [2.5, 3.0, 3.5, 4.0],     // 判讀流程
+  banner: [4.2, 6.4],             // 通知橫幅出現／收起
+  step2: 6.0, sum: 6.6, tags: [7.2, 7.6, 8.0],
+  step3: 11.0, typeA: 11.6, typeB: 14.0, send: 14.3, read1: 14.8, think: [15.0, 16.6], ack: 16.6, card: 17.1,
+  wait: 17.1,
+  step4: 22.0, tapIn: 22.6, press: 23.3, tapOut: 23.9, mtap: 23.5, ok: 23.5, read2: 23.9, sent: 25.0,
+  closing: 27.2, end: 31.0,
+};
+const ASK = "幫我回策展小組：週五下午兩點可以進場，會帶展品清單";
+
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const ease = (x) => { x = clamp(x); return 1 - Math.pow(1 - x, 3); };
+const prog = (t, a, d = 0.35) => ease((t - a) / d);
+const $ = (id) => document.getElementById(id);
+
+const heights = {};
+function measure() {
+  document.querySelectorAll(".msg").forEach((m) => { m.style.height = "auto"; heights[m.id || "pre"] = m.scrollHeight; });
+  document.querySelectorAll(".row").forEach((r) => { r.style.height = "auto"; heights[r.id] = 74; });
+}
+
+function show(el, p, dy = 10) {
+  el.style.opacity = p;
+  el.style.transform = `translateY(${(1 - p) * dy}px)`;
+}
+
+function grow(id, p) {               // 訊息出現：高度展開，舊訊息自然往上推
+  const m = $(id);
+  m.style.height = (heights[id] * p) + "px";
+  m.firstElementChild.style.opacity = clamp(p * 1.4 - 0.4);
+}
+
+function tags(id, list) {
+  const box = $(id); const html = list.map(([c, s]) => `<span class="tag ${c}">${s}</span>`).join("");
+  if (box.innerHTML !== html) box.innerHTML = html;
+}
+
+function render(t) {
+  // 步驟
+  const step = t < T.step2 ? 1 : t < T.step3 ? 2 : t < T.step4 ? 3 : 4;
+  for (let i = 1; i <= 4; i++) {
+    const s = $("st" + i);
+    s.classList.toggle("on", i === step && t < T.closing);
+    s.classList.toggle("done", i < step || t >= T.closing);
+    const c = $("cap" + i);
+    const a = [0, T.step2, T.step3, T.step4][i - 1], b = [T.step2, T.step3, T.step4, 1e9][i - 1];
+    const p = Math.min(prog(t, a + 0.05, 0.4), 1 - prog(t, b - 0.3, 0.3));
+    show(c, p, 8);
+  }
+
+  // 收件匣
+  ["r1", "r2", "r3"].forEach((r, i) => {
+    const p = prog(t, T.mail[i], 0.4);
+    const el = $(r); el.style.height = (74 * p) + "px"; el.style.opacity = p;
+    el.style.borderBottomWidth = p > 0.01 ? "1px" : "0";
+  });
+  T.pipe.forEach((a, i) => $("p" + (i + 1)).classList.toggle("lit", t >= a));
+
+  tags("t1", t >= T.sent ? [["reply", "需回覆"], ["sent", "回信 #1 已寄出"]]
+           : t >= T.ok ? [["reply", "需回覆"], ["ok", "回信 #1 已核准"]]
+           : t >= T.wait ? [["reply", "需回覆"], ["wait", "回信 #1 等你核准"]]
+           : t >= T.tags[0] ? [["reply", "需回覆"]] : []);
+  tags("t2", t >= T.tags[1] ? [["pause", "敏感・已暫停"]] : []);
+  tags("t3", t >= T.tags[2] ? [["news", "電子報"]] : []);
+  [["t1", T.tags[0]], ["t2", T.tags[1]], ["t3", T.tags[2]]].forEach(([id, a]) => show($(id), prog(t, a, 0.3), 0));
+
+  // 通知橫幅
+  const bIn = prog(t, T.banner[0], 0.45), bOut = prog(t, T.banner[1], 0.4);
+  const b = $("banner");
+  b.style.transform = `translateY(${-140 * (1 - bIn) - 140 * bOut}px)`;
+  b.style.opacity = bIn * (1 - bOut);
+
+  // 對話
+  grow("m_sum", prog(t, T.sum, 0.5));
+  grow("m_ask", prog(t, T.send, 0.35));
+  $("read1").style.opacity = t >= T.read1 ? 1 : 0;
+  const thinking = t >= T.think[0] && t < T.think[1];
+  grow("m_typing1", thinking ? prog(t, T.think[0], 0.25) : 0);
+  if (thinking) {
+    $("m_typing1").querySelectorAll(".typing i").forEach((d, i) => {
+      const ph = ((t - T.think[0]) * 2.2 - i * 0.18) % 1; d.style.transform = `translateY(${ph < 0.4 ? -4 * Math.sin(ph / 0.4 * Math.PI) : 0}px)`;
+    });
+  }
+  grow("m_ack", prog(t, T.ack, 0.4));
+  grow("m_card", prog(t, T.card, 0.6));
+  grow("m_tap", prog(t, T.mtap, 0.35));
+  $("read2").style.opacity = t >= T.read2 ? 1 : 0;
+  grow("m_sent", prog(t, T.sent, 0.4));
+
+  // 輸入列
+  const f = $("field"), sendBtn = $("send");
+  if (t >= T.typeA && t < T.send) {
+    const n = Math.round(ASK.length * clamp((t - T.typeA) / (T.typeB - T.typeA)));
+    const caretOn = Math.floor(t * 2.5) % 2 === 0 || n < ASK.length;
+    const txt = ASK.slice(0, n);
+    f.classList.remove("ph");
+    // 輸入框只顯示最後一段，像真的輸入一樣往左捲
+    const tail = txt.length > 17 ? txt.slice(-17) : txt;
+    f.innerHTML = tail.replace(/&/g, "&amp;").replace(/</g, "&lt;") + (caretOn ? '<span class="caret"></span>' : "");
+    sendBtn.classList.toggle("on", n > 0);
+  } else {
+    f.classList.add("ph"); f.textContent = "Aa"; sendBtn.classList.remove("on");
+  }
+
+  // 點擊「核准寄出」
+  const tap = $("tap");
+  const tIn = prog(t, T.tapIn, 0.35), tOut = prog(t, T.tapOut, 0.3);
+  if (tIn > 0 && tOut < 1) {
+    const r = $("approveBtn").getBoundingClientRect(), s = document.querySelector(".screen").getBoundingClientRect();
+    const pressed = t >= T.press && t < T.press + 0.25;
+    const k = pressed ? 0.82 : 1;
+    tap.style.left = (r.left - s.left + r.width / 2 - 29 + (1 - tIn) * 40) + "px";
+    tap.style.top = (r.top - s.top + r.height / 2 - 29 + (1 - tIn) * 60) + "px";
+    tap.style.opacity = tIn * (1 - tOut);
+    tap.style.transform = `scale(${k})`;
+    $("approveBtn").style.filter = pressed ? "brightness(.82)" : "";
+  } else {
+    tap.style.opacity = 0;
+    $("approveBtn").style.filter = "";
+  }
+
+  show($("closing"), prog(t, T.closing, 0.5), 10);
+}
+
+measure();
+window.DURATION = T.end;
+window.render = render;
+render(0);
+// 直接用瀏覽器打開時自動播放；擷取影格時呼叫 render(t)
+if (!location.hash.includes("capture")) {
+  const t0 = performance.now();
+  const loop = () => { render(((performance.now() - t0) / 1000) % T.end); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
